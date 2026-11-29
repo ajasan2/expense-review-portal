@@ -12,18 +12,37 @@ export function isActiveApprovalStatus(status: ExpenseStatus): boolean {
   );
 }
 
+export function getInitialExpenseStatusForRole(
+  submitterRole: EmployeeRole
+): ExpenseStatus {
+  if (submitterRole === "manager") {
+    return "pending_director";
+  }
+  if (submitterRole === "director" || submitterRole === "executive") {
+    return "pending_cfo";
+  }
+  return "pending";
+}
+
 export function getRequiredApprovalStages(
   amountUsd: number,
   submitterRole: EmployeeRole,
   directManagerRole?: EmployeeRole | null,
   requiresDirectorApproval = false // True for 31-60 day late submissions requiring director sign-off
 ): ApprovalStage[] {
-  // Policy 3.3: Executive/director self-submission routing
+  // Policy 3.3: Executive/CEO expenses are approved by CFO; director expenses go to CEO/executive tier
   if (submitterRole === "executive") {
-    return ["director"];
+    return ["cfo"];
   }
   if (submitterRole === "director") {
     return ["cfo"];
+  }
+  if (submitterRole === "manager") {
+    const stages: ApprovalStage[] = ["director"];
+    if (amountUsd > 5000) {
+      stages.push("cfo");
+    }
+    return stages;
   }
 
   // Policy 3.1 & Section 2.1 (31-60 day late submission): start at manager, escalate to director if needed
@@ -57,7 +76,7 @@ export function getCurrentApprovalStage(status: ExpenseStatus): ApprovalStage | 
 export function formatApprovalStageLabel(stage: ApprovalStage | null): string {
   if (stage === "manager") return "Direct Manager";
   if (stage === "director") return "Director (VP)";
-  if (stage === "cfo") return "CFO / Executive";
+  if (stage === "cfo") return "CFO";
   return "Completed";
 }
 
@@ -136,7 +155,7 @@ export function isActorAuthorizedForStage(
   }
 
   if (stage === "director") {
-    // Policy 3.3: Executives' expenses are approved by director/CFO tier; directors' expenses go to CEO/CFO
+    // Policy 3.3: Directors' expenses go to executive/CEO tier; executives' expenses go to CFO
     if (submitterRole === "director") return actor.role === "executive";
     return actor.role === "director" || actor.role === "executive";
   }
@@ -146,4 +165,4 @@ export function isActorAuthorizedForStage(
   }
 
   return false;
-}
+} 

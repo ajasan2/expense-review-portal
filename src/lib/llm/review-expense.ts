@@ -36,8 +36,7 @@ export interface ReviewExpenseInput {
   client?: AiClientLike;
 }
 
-export interface GeneratedExpenseReview
-  extends Omit<ExpenseReview, "id" | "reviewed_at"> {}
+export type GeneratedExpenseReview = Omit<ExpenseReview, "id" | "reviewed_at">;
 
 function sleep(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));

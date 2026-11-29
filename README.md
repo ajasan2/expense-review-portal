@@ -2,21 +2,21 @@
 
 A full-stack expense submission, policy auditing, and role-scoped approval portal built with **Next.js (App Router), TypeScript, PostgreSQL (Supabase), and AI-Driven Policy Enforcement (with Deterministic Guardrails)**.
 
+**Live Deployment:** [https://expense-review-portal-109269686136.us-central1.run.app](https://expense-review-portal-109269686136.us-central1.run.app)
+
 The application implements the Halcyon Expense & Reimbursement Policy v3.2 to evaluate expense claims, identify policy violations, and support role-based approval workflows.
 
 ## Table of Contents
 
-1. [Project Overview](#project-overview)
-2. [Quick Start](#quick-start)
-3. [Architecture & Key Decisions](#architecture--key-decisions)
-4. [Technology Choices & Rationale](#technology-choices--rationale)
-5. [Project Structure](#project-structure)
-6. [Setup & Run Instructions](#setup--run-instructions)
-7. [Test Accounts & Role Switching](#test-accounts--role-switching)
-8. [Deployment Details (Google Cloud Run)](#deployment-details-google-cloud-run)
-9. [Assumptions & Known Limitations](#assumptions--known-limitations)
+- [Overview](#overview)
+- [Quick Start](#quick-start)
+- [Architecture & Key Decisions](#1-architecture--key-decisions)
+- [Technology Choices & Rationale](#2-technology-choices--rationale)
+- [Project Structure](#3-project-structure)
+- [Test Accounts & Role Switching](#4-test-accounts--role-switching)
+- [Assumptions & Known Limitations](#5-assumptions--known-limitations)
 
-## Project Overview
+## Overview
 
 The Halcyon Expense Review Portal streamlines enterprise expense management through a combination of deterministic business rules and AI-assisted policy evaluation.
 
@@ -72,7 +72,7 @@ Create a `.env.local` file in the project root:
 DATABASE_URL=postgresql://user:password@host:5432/postgres
 AUTH_SECRET=your_random_session_secret
 GROQ_API_KEY=your_groq_api_key
-GROQ_MODEL_NAME=your_groq_model_id
+GROQ_MODEL=your_groq_model_name
 ALLOW_DEMO_USER_SWITCHER=true
 ```
 
@@ -82,6 +82,7 @@ Execute the SQL migration against your PostgreSQL database:
 
 ```text
 db/migrations/001_init.sql
+db/migrations/002_tiered_approvals.sql
 ```
 
 Seed the database and verify the records:
@@ -150,10 +151,6 @@ Critical business data is controlled by the server rather than trusted from clie
   - `approver_id`
   - `decided_date`
   - `decision_comment`
-- After a decision, affected routes are revalidated:
-  - `/expenses`
-  - `/manager`
-  - `/expenses/[id]`
 
 ### 1.3 Defense-in-Depth Access Control
 
@@ -175,7 +172,7 @@ In addition to UI and Server Action/API route guards, database query helpers app
 
 ### 1.4 System Architecture Diagram
 
-The architecture prioritizes policy consistency, access control, traceability, and reliable expense review workflows while providing a foundation for future production integrations such as corporate SSO, receipt storage, and sequential approval routing.
+The architecture prioritizes policy consistency, access control, traceability, and reliable expense review workflows while providing a foundation for future production integrations such as corporate SSO and receipt storage.
 
  `docs/architecture.png`
 
@@ -197,40 +194,31 @@ The architecture prioritizes policy consistency, access control, traceability, a
 ## 3. Project Structure
 
 ```text
-├── data/
-│   ├── Policy PDF                  # Expense and reimbursement policy
-│   ├── employees.csv               # Employee seed data
-│   └── expenses.csv                # Expense seed data
-│
+expense-review-portal/
+├── data/                                   # Policy doc and existing data
 ├── db/
 │   ├── migrations/
-│   │   └── 001_init.sql            # PostgreSQL schema and indexes
-│   ├── seed.ts                     # Idempotent database seeder
-│   └── verify-queries.ts           # Database query verification
-│
-├── docs/
-│   └── architecture.png            # Architecture diagram
-│
+│   │   ├── 001_init.sql                    # Base schema and indexes
+│   │   └── 002_tiered_approvals.sql        # Tiered approval workflow migration
+│   ├── seed.ts                             # Idempotent database seeder
+│   └── verify-queries.ts                   # Database query checks
+├── docs/                                   # Project documentation and diagrams
+├── public/                                 # Static public assets
 ├── src/
 │   ├── app/
-│   │   ├── api/
-│   │   │   └── expenses/           # REST endpoints
-│   │   ├── auth/
-│   │   │   └── actions.ts          # Session sign-in, sign-out, demo switcher
-│   │   ├── expenses/               # Employee portal, detail pages, server actions
-│   │   ├── manager/                # Approver review queue
-│   │   └── layout.tsx              # Session bar and user switcher
-│   │
+│   │   ├── api/expenses/                   # Expense REST API routes
+│   │   ├── auth/actions.ts                 # Session sign-in, sign-out, and demo switcher
+│   │   ├── expenses/                       # Employee portal, expense detail, and actions
+│   │   ├── manager/page.tsx                # Approver review queue
+│   │   ├── layout.tsx                      # Root layout and session bar
+│   │   └── page.tsx                        # Sign-in entry page
 │   ├── lib/
-│   │   ├── auth/                   # Cookie sessions and role permission guards
-│   │   ├── db/                     # PostgreSQL client and scoped query helpers
-│   │   ├── llm/                    # AI policy reviewer and fallback handling
-│   │   └── policy/                 # Deterministic Halcyon v3.2 rule engine
-│   │
-│   └── types/
-│       └── expense.ts              # Shared domain and review TypeScript types
-│
-└── tests/                          # Vitest suites (permissions and policy review)
+│   │   ├── auth/                           # Session handling and role permission checks
+│   │   ├── db/                             # DB client and scoped query helpers
+│   │   ├── llm/                            # AI policy reviewer and fallback logic
+│   │   └── policy/                         # Deterministic v3.2 policy and approval rules
+│   └── types/expense.ts                    # Shared TypeScript domain types
+└── tests/                                  # Vitest permission and policy test suites
 ```
 
 ---
@@ -267,15 +255,9 @@ Because the portal models an internal enterprise expense management system, auth
 
 ---
 
-## 5. Deployment Details (Google Cloud Run)
+## 5. Assumptions & Known Limitations
 
-To be added.
-
----
-
-## 6. Assumptions & Known Limitations
-
-### 6.1 Assumptions
+### 5.1 Assumptions
 
 #### Authentication & Demo Switcher
 
@@ -289,7 +271,7 @@ Deterministic policy violations and reimbursement caps serve as the compliance b
 
 When the external LLM call fails, is unavailable, or lacks an API key, the application records a deterministic fallback review with explicit error details rather than blocking expense creation.
 
-### 7.2 Known Limitations
+### 5.2 Known Limitations
 
 #### Demo Switcher Gating
 

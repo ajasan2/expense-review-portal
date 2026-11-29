@@ -12,9 +12,21 @@ import {
 import {
   formatApprovalStageLabel,
   getCurrentApprovalStage,
+  type ApprovalStage,
 } from "@/lib/policy/approvals";
 import { getExpenseWithContextById } from "@/lib/db/queries";
+import type { EmployeeRole, ExpenseStatus } from "@/types/expense";
 import { decideExpenseAction, runExpenseReviewAction } from "../actions";
+
+function resolveAwaitingStage(
+  status: ExpenseStatus,
+  submitterRole: EmployeeRole
+): ApprovalStage | null {
+  if (submitterRole === "executive" && (status === "pending" || status === "pending_cfo")) {
+    return "cfo";
+  }
+  return getCurrentApprovalStage(status);
+}
 
 async function ExpenseDetailContent({
   params,
@@ -71,7 +83,7 @@ async function ExpenseDetailContent({
     !isOwnExpense &&
     canRunExpenseReview(actor) &&
     canViewExpense(actor, expense, employee.manager_id);
-  const currentStage = getCurrentApprovalStage(expense.status);
+  const currentStage = resolveAwaitingStage(expense.status, employee.role);
 
   async function handleRunReview() {
     "use server";
@@ -170,7 +182,7 @@ async function ExpenseDetailContent({
         <div className="min-w-0">
           <div className="text-xs uppercase text-neutral-500">Last Approver</div>
           <div className="break-words text-sm">
-            {approver ? `${approver.full_name} (${approver.role})` : "Unassigned"}
+            {approver ? `${approver.full_name} (${approver.role})` : ""}
           </div>
         </div>
         <div className="min-w-0 sm:col-span-3">

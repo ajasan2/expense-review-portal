@@ -1,5 +1,6 @@
 // Server-side database query helpers for employees, expenses, and reviews
 
+import crypto from "node:crypto";
 import { sql } from "@/lib/db/client";
 import {
   getCurrentApprovalStage,
@@ -425,7 +426,7 @@ export async function insertExpense(input: {
 }): Promise<Expense> {
   const expenseId =
     input.expense_id ??
-    `EXP-${Date.now().toString().slice(-6)}-${Math.floor(Math.random() * 90 + 10)}`;
+    `EXP-${Date.now().toString().slice(-6)}-${crypto.randomInt(10, 100)}`;
 
   const rows = await sql<ExpenseDbRow[]>`
     INSERT INTO expenses (

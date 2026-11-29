@@ -81,13 +81,10 @@ function parseAttendeeCount(attendees: string | null): number {
 }
 
 function getApprovalRequirementLabel(amountUsd: number): string {
-  if (amountUsd > 5000) {
-    return "direct manager, director (VP), and CFO (Section 3.1)";
-  }
   if (amountUsd > 1000) {
-    return "direct manager and director (VP) in reporting chain (Section 3.1)";
+    return "multiple leadership approvals (Section 3.1)";
   }
-  return "direct manager (Section 3.1)";
+  return "standard supervisory approval (Section 3.1)";
 }
 
 export function evaluateDeterministicPolicy(

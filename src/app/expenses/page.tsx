@@ -6,10 +6,23 @@ import { redirect } from "next/navigation";
 import { getCurrentEmployee } from "@/lib/auth/session";
 import { isApproverRole } from "@/lib/auth/permissions";
 import { listExpensesForEmployee } from "@/lib/db/queries";
-import type { ExpenseStatus } from "@/types/expense";
+import type { EmployeeRole, ExpenseStatus } from "@/types/expense";
 import { createExpenseAction } from "./actions";
 
-function formatExpenseStatus(status: ExpenseStatus): string {
+function formatExpenseStatus(
+  status: ExpenseStatus,
+  submitterRole?: EmployeeRole
+): string {
+  if (status === "pending" && submitterRole === "manager") {
+    return "Pending (Director)";
+  }
+  if (status === "pending" && submitterRole === "director") {
+    return "Pending (Executive)";
+  }
+  if (status === "pending" && submitterRole === "executive") {
+    return "Pending (CFO)";
+  }
+
   switch (status) {
     case "pending":
       return "Pending (Manager)";
@@ -243,7 +256,7 @@ async function ExpensesContent() {
                       {review ? review.verdict.replace("_", " ") : "Unreviewed"}
                     </td>
                     <td className="px-4 py-3">
-                      {formatExpenseStatus(expense.status)}
+                      {formatExpenseStatus(expense.status, actor.role)}
                     </td>
                     <td className="px-4 py-3 text-right">
                       <Link

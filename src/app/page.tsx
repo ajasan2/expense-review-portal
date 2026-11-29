@@ -1,12 +1,15 @@
 // Employee sign-in screen setting the signed session cookie
 
 import { Suspense } from "react";
+import { connection } from "next/server";
 import Link from "next/link";
 import { listEmployees } from "@/lib/db/queries";
 import { getCurrentEmployee } from "@/lib/auth/session";
 import { signInAsEmployeeAction } from "@/app/auth/actions";
 
 async function SignInContent() {
+  await connection();
+
   const [employees, currentUser] = await Promise.all([
     listEmployees(),
     getCurrentEmployee(),
