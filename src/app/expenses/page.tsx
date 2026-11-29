@@ -6,7 +6,23 @@ import { redirect } from "next/navigation";
 import { getCurrentEmployee } from "@/lib/auth/session";
 import { isApproverRole } from "@/lib/auth/permissions";
 import { listExpensesForEmployee } from "@/lib/db/queries";
+import type { ExpenseStatus } from "@/types/expense";
 import { createExpenseAction } from "./actions";
+
+function formatExpenseStatus(status: ExpenseStatus): string {
+  switch (status) {
+    case "pending":
+      return "Pending (Manager)";
+    case "pending_director":
+      return "Pending (Director)";
+    case "pending_cfo":
+      return "Pending (CFO)";
+    case "approved":
+      return "Approved";
+    case "rejected":
+      return "Rejected";
+  }
+}
 
 async function ExpensesContent() {
   const actor = await getCurrentEmployee();
@@ -226,7 +242,9 @@ async function ExpensesContent() {
                     <td className="px-4 py-3 text-xs uppercase">
                       {review ? review.verdict.replace("_", " ") : "Unreviewed"}
                     </td>
-                    <td className="px-4 py-3 capitalize">{expense.status}</td>
+                    <td className="px-4 py-3">
+                      {formatExpenseStatus(expense.status)}
+                    </td>
                     <td className="px-4 py-3 text-right">
                       <Link
                         href={`/expenses/${expense.expense_id}`}

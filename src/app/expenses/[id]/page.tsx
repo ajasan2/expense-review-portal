@@ -78,16 +78,24 @@ async function ExpenseDetailContent({
     await runExpenseReviewAction(id);
   }
 
-  async function handleDecision(formData: FormData) {
+  async function handleApprove(formData: FormData) {
     "use server";
-    const status = String(formData.get("status") ?? "");
     const commentRaw = String(formData.get("decision_comment") ?? "").trim();
-
-    if (status !== "approved" && status !== "rejected") return;
 
     await decideExpenseAction({
       expense_id: id,
-      status,
+      status: "approved",
+      decision_comment: commentRaw.length > 0 ? commentRaw : null,
+    });
+  }
+
+  async function handleReject(formData: FormData) {
+    "use server";
+    const commentRaw = String(formData.get("decision_comment") ?? "").trim();
+
+    await decideExpenseAction({
+      expense_id: id,
+      status: "rejected",
       decision_comment: commentRaw.length > 0 ? commentRaw : null,
     });
   }
@@ -307,7 +315,7 @@ async function ExpenseDetailContent({
             Acting as {actor.full_name} ({actor.role})
           </p>
 
-          <form action={handleDecision} className="space-y-3">
+          <form action={handleReject} className="space-y-3">
             <div>
               <label className="block text-xs font-medium uppercase text-neutral-600">
                 Decision Comment (Optional)
@@ -324,16 +332,13 @@ async function ExpenseDetailContent({
             <div className="flex flex-wrap gap-3">
               <button
                 type="submit"
-                name="status"
-                value="approved"
+                formAction={handleApprove}
                 className="rounded-md bg-neutral-900 px-4 py-2 text-sm font-medium text-white hover:bg-neutral-800"
               >
                 Approve Stage
               </button>
               <button
                 type="submit"
-                name="status"
-                value="rejected"
                 className="rounded-md border border-red-300 px-4 py-2 text-sm font-medium text-red-700 hover:bg-red-50"
               >
                 Reject Expense

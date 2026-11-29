@@ -20,6 +20,7 @@ export interface PolicyEvaluationResult {
   findings: PolicyFinding[];
   deterministicVerdict: ReviewVerdict;
   suggestedReimbursableAmountUsd: number | null;
+  requiresDirectorApprovalForLateSubmission: boolean; // True when submitted 31-60 days after expense_date
 }
 
 const TIER_1_CITIES = new Set([
@@ -55,11 +56,20 @@ export function getCityRates(city: string): CityRates {
   return { tier: "standard", mealPerDiemUsd: 55, lodgingCapUsd: 150 };
 }
 
-function daysBetween(startIso: string, endIso: string): number | null {
+export function daysBetween(startIso: string, endIso: string): number | null {
   const start = Date.parse(`${startIso}T00:00:00Z`);
   const end = Date.parse(`${endIso}T00:00:00Z`);
   if (Number.isNaN(start) || Number.isNaN(end)) return null;
   return Math.round((end - start) / (1000 * 60 * 60 * 24));
+}
+
+// Section 2.1: Expenses submitted 31-60 days after expense_date require director (VP) approval
+export function isLateSubmission31To60Days(
+  expenseDate: string,
+  submittedDate: string
+): boolean {
+  const ageDays = daysBetween(expenseDate, submittedDate);
+  return ageDays !== null && ageDays >= 31 && ageDays <= 60;
 }
 
 function parseAttendeeCount(attendees: string | null): number {
@@ -126,6 +136,11 @@ export function evaluateDeterministicPolicy(
 
   // Section 2.1: Submission deadline (30 days standard, 31-60 director approval, >60 non-reimbursable)
   const ageDays = daysBetween(expense.expense_date, expense.submitted_date);
+  const requiresDirectorApprovalForLateSubmission = isLateSubmission31To60Days(
+    expense.expense_date,
+    expense.submitted_date
+  );
+
   if (ageDays !== null) {
     if (ageDays < 0) {
       findings.push({
@@ -143,7 +158,7 @@ export function evaluateDeterministicPolicy(
         detail: `Submitted ${ageDays} days after expense date (exceeds 60-day maximum; not reimbursable).`,
         reimbursable_amount_usd: 0,
       });
-    } else if (ageDays > 30) {
+    } else if (requiresDirectorApprovalForLateSubmission) {
       findings.push({
         section: "2.1",
         rule_title: "Late submission (31-60 days)",
@@ -348,5 +363,6 @@ export function evaluateDeterministicPolicy(
     deterministicVerdict,
     suggestedReimbursableAmountUsd:
       deterministicVerdict === "compliant" ? expense.amount_usd : maxReimbursable,
+    requiresDirectorApprovalForLateSubmission,
   };
 }

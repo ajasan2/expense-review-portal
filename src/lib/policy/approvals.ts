@@ -15,7 +15,8 @@ export function isActiveApprovalStatus(status: ExpenseStatus): boolean {
 export function getRequiredApprovalStages(
   amountUsd: number,
   submitterRole: EmployeeRole,
-  directManagerRole?: EmployeeRole | null
+  directManagerRole?: EmployeeRole | null,
+  requiresDirectorApproval = false // True for 31-60 day late submissions requiring director sign-off
 ): ApprovalStage[] {
   // Policy 3.3: Executive/director self-submission routing
   if (submitterRole === "executive") {
@@ -25,9 +26,9 @@ export function getRequiredApprovalStages(
     return ["cfo"];
   }
 
-  // Policy 3.1: Amount-based required approvals
+  // Policy 3.1 & Section 2.1 (31-60 day late submission): start at manager, escalate to director if needed
   const stages: ApprovalStage[] = ["manager"];
-  if (amountUsd > 1000) {
+  if (amountUsd > 1000 || requiresDirectorApproval) {
     stages.push("director");
   }
   if (amountUsd > 5000) {
@@ -66,6 +67,7 @@ export function getNextExpenseStatusOnApproval(input: {
   submitterRole: EmployeeRole;
   directManagerRole?: EmployeeRole | null;
   actorRole: EmployeeRole;
+  requiresDirectorApproval?: boolean; // Pass true when submitted 31-60 days after expense_date
 }): ExpenseStatus {
   const currentStage = getCurrentApprovalStage(input.currentStatus);
   if (!currentStage) {
@@ -75,7 +77,8 @@ export function getNextExpenseStatusOnApproval(input: {
   const requiredStages = getRequiredApprovalStages(
     input.amountUsd,
     input.submitterRole,
-    input.directManagerRole
+    input.directManagerRole,
+    input.requiresDirectorApproval ?? false
   );
 
   // If actor is a director/executive approving at the initial manager step on a multi-tier

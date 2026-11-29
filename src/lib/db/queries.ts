@@ -6,6 +6,7 @@ import {
   getNextExpenseStatusOnApproval,
   isActorAuthorizedForStage,
 } from "@/lib/policy/approvals";
+import { isLateSubmission31To60Days } from "@/lib/policy/rules";
 import type {
   Employee,
   EmployeeRole,
@@ -534,12 +535,18 @@ export async function updateExpenseStatus(input: {
   let setCfoApproval = false;
 
   if (input.decision === "approved") {
+    const requiresDirectorApproval = isLateSubmission31To60Days(
+      currentExpense.expense_date,
+      currentExpense.submitted_date
+    );
+
     nextStatus = getNextExpenseStatusOnApproval({
       amountUsd: currentExpense.amount_usd,
       currentStatus: currentExpense.status,
       submitterRole: row.submitter_role,
       directManagerRole: row.manager_role,
       actorRole,
+      requiresDirectorApproval,
     });
 
     if (currentStage === "manager") {
