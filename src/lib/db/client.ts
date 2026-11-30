@@ -34,7 +34,7 @@ export const sql: SqlClient = new Proxy((() => {}) as unknown as SqlClient, {
     const client = getSqlClient();
     return Reflect.apply(client as unknown as (...args: unknown[]) => unknown, thisArg, argArray);
   },
-  get(_target, prop, receiver) {
+  get(_target, prop) {
     const client = getSqlClient();
     const value = Reflect.get(client, prop, client);
     return typeof value === "function" ? value.bind(client) : value;
