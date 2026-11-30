@@ -37,79 +37,89 @@ The application supports two primary user journeys:
 - **Automated Testing & CI:** Validate policy rules and authorization boundaries using Vitest, and run linting, and tests automatically via GitHub Actions on push and pull requests.
 - **Cloud Deployment:** Support containerized deployment using Google Cloud Run.
 
-## Quick Start
+  ## Quick Start
 
-Follow these steps to run the project locally.
+  Follow these steps to run the project locally.
 
-### 1. Prerequisites
+  ### 1. Prerequisites
 
-Make sure you have the following installed or available:
+  Make sure you have the following installed or available:
 
-- **Node.js:** Version 20 or later.
-- **npm:** Node.js package manager.
-- **PostgreSQL / Supabase:** A configured PostgreSQL database instance.
-- **Groq API Key:** Optional for deterministic fallback testing; required for live AI policy reviews.
+  - **Node.js:** Version 20 or later.
+  - **npm:** Node.js package manager.
+  - **PostgreSQL / Supabase:** A configured PostgreSQL database instance.
+  - **Groq API Key:** Optional for deterministic fallback testing; required for live AI policy reviews.
 
-### 2. Clone the Repository
+  ### 2. Clone the Repository
 
-```bash
-git clone <repository-url>
-cd halcyon-expense-portal
-```
+  ```bash
+  git clone <repository-url>
+  cd halcyon-expense-portal
+  ```
 
-### 3. Install Dependencies
+  ### 3. Install Dependencies
 
-```bash
-npm install
-```
+  ```bash
+  npm install
+  ```
 
-### 4. Configure Environment Variables
+  ### 4. Configure Environment Variables
 
-Create a `.env.local` file in the project root:
+  Create a `.env.local` file in the project root:
 
-```env
-DATABASE_URL=postgresql://user:password@host:5432/postgres
-AUTH_SECRET=your_random_session_secret
-GROQ_API_KEY=your_groq_api_key
-GROQ_MODEL=your_groq_model_name
-ALLOW_DEMO_USER_SWITCHER=true
-```
+  ```env
+  DATABASE_URL=postgresql://postgres.<project-ref>:<password>@<pooler-host>:6543/postgres
+  AUTH_SECRET=7f3c9e1a4b8d2f605e9c1a7b3d8f4e2a6c0b9d7e5f3a1c8b4e6d2f0a9c7b5e3d
+  GROQ_API_KEY=your_groq_api_key_here
+  GROQ_MODEL=openai/gpt-oss-120b
+  ALLOW_DEMO_USER_SWITCHER=true
+  ```
 
-### 5. Initialize the Database
+  **Configuration Notes:**
 
-Execute the SQL migration against your PostgreSQL database:
+  - **AUTH_SECRET:** Replace the example value with a custom alphanumeric string containing at least 32 characters. Keep the `AUTH_SECRET` unchanged across restarts and deployments to ensure existing session cookies remain valid.
+  - **GROQ_API_KEY:** Obtain an API key from [Groq](https://console.groq.com/).
+  - **GROQ_MODEL:** This value can be changed to another supported Groq model depending on your requirements.
 
-```text
-db/migrations/001_init.sql
-db/migrations/002_tiered_approvals.sql
-```
+  #### Available Groq Model Options
 
-Seed the database and verify the records:
+  - `openai/gpt-oss-120b` — Recommended default for higher-capacity reasoning, tool use, and structured expense review notes.
+  - `openai/gpt-oss-20b` — Faster, lighter option for quick responses and higher throughput.
+  - `qwen/qwen3.8-27b` — Alternative model supporting reasoning/instruct workflows and vision/multimodal tasks.
 
-```bash
-npx tsx db/seed.ts
-npx tsx db/verify-queries.ts
-```
+  ### 5. Initialize the Database
 
-### 6. Run Tests
+  Execute the SQL migration against your PostgreSQL database:
 
-```bash
-npm test
-```
+  ```text
+  db/migrations/001_init.sql
+  db/migrations/002_tiered_approvals.sql
+  ```
 
-### 7. Start the Development Server
+  Seed the database and verify the records:
 
-```bash
-npm run dev
-```
+  ```bash
+  npx tsx db/seed.ts
+  npx tsx db/verify-queries.ts
+  ```
 
-Open the application:
+  ### 6. Run Tests
 
-```text
-http://localhost:3000
-```
+  ```bash
+  npm test
+  ```
 
-**Note:** A Groq API key is required for live AI policy reviews. Without it, the application uses its deterministic fallback review behavior.
+  ### 7. Start the Development Server
+
+  ```bash
+  npm run dev
+  ```
+
+  Open the application:
+
+  ```text
+  http://localhost:3000
+  ```
 
 ---
 
@@ -174,7 +184,7 @@ In addition to UI and Server Action/API route guards, database query helpers app
 
 The architecture prioritizes policy consistency, access control, traceability, and reliable expense review workflows while providing a foundation for future production integrations such as corporate SSO and receipt storage.
 
- `docs/architecture.png`
+![Halcyon Expense Review Portal Architecture](docs/architecture.png)
 
 ---
 
