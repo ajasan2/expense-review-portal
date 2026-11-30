@@ -30,12 +30,11 @@ The application supports two primary user journeys:
 - **Expense Management:** Create, submit, and track expense claims.
 - **Policy Enforcement:** Automatically evaluate expenses against Halcyon Expense & Reimbursement Policy v3.2.
 - **AI-Powered Reviews:** Generate structured policy findings and reimbursement recommendations using the Groq API.
-- **Deterministic Fallback:** Maintain policy review functionality when the external AI provider is unavailable.
-- **Role-Based Access Control:** Support employee, manager, director, and executive roles.
-- **Approval Workflows:** Review, approve, or reject expenses with decision comments.
+- **Role-Based Access Control:** Support employee, manager, director, and executive roles with next-tier routing for leadership self-submissions.
+- **Approval Workflows:** Review, approve, or reject expenses with tiered approval state.
 - **Database Persistence:** Store employees, expenses, and policy reviews in PostgreSQL.
 - **Access Restrictions:** Prevent employees from viewing other employees' expenses and prevent approvers from reviewing their own claims.
-- **Automated Testing:** Validate policy rules and authorization boundaries using Vitest.
+- **Automated Testing & CI:** Validate policy rules and authorization boundaries using Vitest, and run linting, and tests automatically via GitHub Actions on push and pull requests.
 - **Cloud Deployment:** Support containerized deployment using Google Cloud Run.
 
 ## Quick Start
@@ -135,7 +134,7 @@ After deterministic evaluation, the LLM reviewer receives the expense context an
 
 **Failure Handling:**
 
-If the LLM provider is unavailable, unconfigured, or returns invalid output, the application:
+If the LLM provider is unavailable, unconfigured, rate-limited, or returns invalid output, the application:
 
 - Surfaces explicit failure context.
 - Records a deterministic fallback verdict.
@@ -167,6 +166,7 @@ The application enforces role-based access control at multiple layers.
 - Managers, directors, and executives can review eligible expenses submitted by other employees.
 - Approvers cannot approve or reject their own expenses.
 - Approvers cannot trigger or re-run policy reviews on their own expenses.
+- Expenses submitted by managers route to directors, expenses submitted by directors route to executives, and so on.
 
 In addition to UI and Server Action/API route guards, database query helpers apply SQL-level filtering to restrict returned records.
 
@@ -269,7 +269,7 @@ A signed, cookie-backed employee session picker was therefore implemented to all
 
 Deterministic policy violations and reimbursement caps serve as the compliance baseline.
 
-When the external LLM call fails, is unavailable, or lacks an API key, the application records a deterministic fallback review with explicit error details rather than blocking expense creation.
+When the external LLM call fails, hits rate limits (such as during burst seeding), is unavailable, or lacks an API key, the application records a deterministic fallback review with explicit error details rather than blocking expense creation.
 
 ### 5.2 Known Limitations
 
@@ -282,6 +282,10 @@ ALLOW_DEMO_USER_SWITCHER=true
 ```
 
 For a real production deployment, demo user switching should be disabled and replaced with corporate SSO/OAuth2 authentication, such as Google Workspace or another OIDC provider.
+
+#### Single Decision Comment Field
+
+Approval decisions currently persist a single `decision_comment` field rather than separate per-stage comment fields for manager and director reviewers.
 
 #### Receipt Storage
 
